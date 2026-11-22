@@ -72,7 +72,7 @@ class Client:
             {
                 "User-Agent": (
                     f"gs-meetings/{version('gs-meetings')} "
-                    "(research; contact@gsood.com)"
+                    "(research; https://github.com/in-rolls/gs_meetings)"
                 ),
                 "Referer": f"https://gpdp.nic.in/{EDITIONS[edition]}summaryAnalysisReport.html",
             }
