@@ -13,7 +13,7 @@ import pyarrow.parquet as pq
 
 from gs_meetings.fetch import atomic_json, read_capture
 from gs_meetings.frame import write_parquet
-from gs_meetings.parse import SCHEMA, attendance_issues, parse_rows
+from gs_meetings.parse import SCHEMA, attendance_issues, parse_rows, reported_sum
 from gs_meetings.source import EDITIONS, METRICS
 
 REPORT_SCHEMA = pa.schema(
@@ -156,10 +156,7 @@ def export_national(root: Path, *, allow_source_errors: bool = False) -> dict:
             for source, target in METRICS.items():
                 if source == "totalGp":
                     continue
-                values = [row[target] for row in rows]
-                total = (
-                    sum(values) if all(value is not None for value in values) else None
-                )
+                total = reported_sum(rows, target)
                 expected = parent[source]
                 reconciliation.append(
                     {
