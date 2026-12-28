@@ -269,3 +269,19 @@ def test_missing_attendance_is_not_zero():
             json.dumps([{**row, "peoplePresent": 0}]), {"url": "source"}, "capture"
         )
     )
+
+
+def test_empty_unit_does_not_determine_a_difference(tmp_path, monkeypatch):
+    units = enumerate_units(FakeClient(tmp_path), 6, 58)
+    captures = iter([[], fixture("gp")])
+    client = Client(tmp_path, "current")
+    monkeypatch.setattr(
+        client.session, "get", lambda *a, **kw: Response(next(captures))
+    )
+    fetch_units(client, tmp_path / "frame.parquet", limit=2)
+    client.close()
+    report = convert(tmp_path)
+    assert report["empty_units"] == [units[0]["url"]]
+    empty, populated = report["reconciliation"]
+    assert set(empty["child_sum_minus_parent"].values()) == {None}
+    assert populated["child_sum_minus_parent"]["people_present"] is not None

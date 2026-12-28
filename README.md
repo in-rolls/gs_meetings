@@ -14,20 +14,21 @@ and coverage limits below.
 The summary snapshot captured on 2026-09-11 contains **1,242,582 GP-by-edition records** from the
 live report and four archives. It includes explicit source coverage gaps.
 The dated collection contains **2,424,390 listing rows**. These are source entries,
-not a deduplicated count of meetings. They link to **1,990,571 facilitator
-reports**; another 415,366 listed meetings have no report form on the portal.
-One report in 17,000 gives an impossible attendance: 114 exceed 50,000, 111 of
-them in `PPC2018`, up to 995,084,503. They are kept as published. All three
+not a deduplicated count of meetings. Of those entries, 1,990,571 link to a
+facilitator report and 415,366 returned no report form. Several entries can
+point to the same report. Of the reported attendance counts, 114 are
+above 50,000, 111 of them in `PPC2018`, up to 995,084,503. We keep the
+reported values and use this threshold only to flag them for review. All three
 stages' tables are on Zenodo at
 [doi:10.5281/zenodo.22772026](https://doi.org/10.5281/zenodo.22772026) (25 files,
 341 MB, CC0; the concept DOI resolves to the newest version). Output stays
 under `data/`.
 
-**Known gap.** 18,453 facilitator reports (0.8%) could not be fetched: 18,434 in
-the `PPC` (2021–22) archive and 19 in `PPC2019`. The portal has returned HTTP 503
-for those archives since 2026-09-16. They are marked `fetch_error` in
-`feedback_links.parquet` and listed under `source_errors` in
-`feedback/tables/manifest.json`. A later version will add them.
+**Known gap.** Report requests failed for 18,453 listings (0.8%), 18,434 in
+the `PPC` (2021–22) archive and 19 in `PPC2019`. The portal returned HTTP 503
+for those archives starting on 2026-09-16. These listings are marked `fetch_error` in
+`feedback_links.parquet` and the failed requests are listed under
+`source_errors` in `feedback/tables/manifest.json`.
 
 | Summary edition | GP/TLB records |
 |---|---:|
@@ -176,8 +177,14 @@ coverage between the earliest and latest observations.
   `--allow-source-errors`. A form that exists but has neither a date nor any
   attendance count is exported as a report with `report_available = false`, and
   the coverage table counts such forms as `unfilled_forms`.
-- Parent and child reports are fetched at different times. Their differences are
-  reported explicitly; matching totals alone do not establish full GP coverage.
+- `reconciliation.parquet` compares GP rows with their immediate parent only.
+  Higher levels can disagree. In the [September 11 captures](tests/fixtures/SOURCES.md),
+  Haryana reported attendance of 3,645,361. Its 22 district rows, captured 33 seconds
+  later, sum to 3,605,509. Feedback counts were 25,723 and 25,102 respectively.
+  These figures alone cannot tell us whether coverage, timing or another factor
+  explains the gaps. Specify which level you use for totals.
+  Run `uv run pytest -q tests/test_export.py::test_saved_summary_levels`
+  to check the saved figures.
 - The portal omits state codes 4 and 7 from its displayed state table. Raw state
   responses retain them; national traversal follows the displayed hierarchy.
 - Some summary routes return server database errors. These remain in the request

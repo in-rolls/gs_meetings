@@ -148,3 +148,53 @@ def test_export_can_label_source_errors_but_never_pending_requests(collection):
         db.execute("UPDATE requests SET status='pending' WHERE level='state'")
     with pytest.raises(ValueError, match="incomplete"):
         export_national(collection, allow_source_errors=True)
+
+
+def test_empty_response_is_not_a_reported_zero(collection):
+    with closing(open_queue(collection)) as db, db:
+        tasks = db.execute(
+            "SELECT * FROM requests WHERE level='gp' ORDER BY url"
+        ).fetchall()
+        empty, zero = tasks
+        parent = {**json.loads(empty["parent"]), "peoplePresent": 50}
+        save_capture(collection, empty, [])
+        db.execute(
+            "UPDATE requests SET rows=0, parent=? WHERE url=?",
+            (json.dumps(parent), empty["url"]),
+        )
+        row = json.loads((Path(__file__).parent / "fixtures/gp.json").read_text())[0]
+        save_capture(collection, zero, [{**row, "peoplePresent": 0}])
+        db.execute("UPDATE requests SET rows=1 WHERE url=?", (zero["url"],))
+
+    report = export_national(collection)
+    table = pq.read_table(collection / "tables/reconciliation.parquet")
+    attendance = {
+        r["url"]: (r["expected"], r["observed"], r["difference"])
+        for r in table.to_pylist()
+        if r["metric"] == "people_present"
+    }
+    assert empty["url"] in report["empty_responses"]
+    assert attendance[empty["url"]] == (50, None, None)
+    assert attendance[zero["url"]] == (0, 0, 0)
+
+
+def test_saved_summary_levels():
+    # These are separate captures. A match at one level need not hold above it.
+    fixtures = Path(__file__).parent / "fixtures"
+    for source, code, child, count, attendance, feedback in [
+        ("current", 6, "district", 22, -39852, -621),
+        ("district", 58, "block", 6, 0, 0),
+        ("block", 1030, "gp", 103, 0, 0),
+    ]:
+        parents = json.loads((fixtures / f"{source}.json").read_text())
+        (parent,) = [row for row in parents if row["code"] == code]
+        rows = json.loads((fixtures / f"{child}.json").read_text())
+        assert len(rows) == len({row["code"] for row in rows}) == count
+        assert (
+            sum(r["peoplePresent"] for r in rows) - parent["peoplePresent"]
+            == attendance
+        )
+        assert (
+            sum(r["feedbackSubmitted"] for r in rows) - parent["feedbackSubmitted"]
+            == feedback
+        )

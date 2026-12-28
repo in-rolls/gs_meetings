@@ -90,8 +90,12 @@ alongside their route context and capture timestamp.
 maximum for each edition, state and metric. `reconciliation.parquet` compares
 the GP sum with the reported immediate-parent value for each metric except
 `totalGp`, whose meaning varies by hierarchy level. A null in either side prevents
-a numeric comparison. A zero difference is a consistency check, not evidence that
-the portal covers every GP. Parent and child captures can occur at different times.
+a numeric comparison. An empty GP response leaves `observed` and `difference`
+null. Explicit zeros in returned rows still count. For earlier exports, join on
+`edition` and `url` to `request_coverage.parquet` and exclude comparisons for
+empty responses (`rows = 0`), which could show an observed zero.
+A zero difference establishes agreement only at the levels compared. State and
+district totals can differ even where GP sums agree with their parents.
 
 `manifest.json` records the capture interval, row conservation, coverage gaps and
 issue counts. `CHECKSUMS` verifies the exported artifacts. Original response text,

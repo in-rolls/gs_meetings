@@ -83,6 +83,12 @@ def attendance_issues(rows: list[dict]) -> list[dict]:
     return issues
 
 
+def reported_sum(rows: list[dict], field: str) -> int | None:
+    """An empty response is a coverage gap, even when the parent reports zero."""
+    values = [row[field] for row in rows]
+    return sum(values) if values and None not in values else None
+
+
 def convert(root: Path) -> dict:
     """Write records, schema, checksums and explicit coverage/reconciliation."""
     units = pq.read_table(root / "frame.parquet").to_pylist()
@@ -120,11 +126,10 @@ def convert(root: Path) -> dict:
         for source, target in METRICS.items():
             if source == "totalGp":
                 continue
-            values = [row[target] for row in parsed]
+            total = reported_sum(parsed, target)
             differences[target] = (
-                sum(values) - parent[source]
-                if parent[source] is not None
-                and all(value is not None for value in values)
+                total - parent[source]
+                if total is not None and parent[source] is not None
                 else None
             )
         reconciliation.append(
