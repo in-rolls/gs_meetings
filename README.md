@@ -242,7 +242,7 @@ resume deliberately retains the first successful response for each URL.
 
 ## Usage
 
-Requires Python 3.12+ and [uv](https://docs.astral.sh/uv/).
+Requires Python 3.14+ and [uv](https://docs.astral.sh/uv/).
 
 ```sh
 uv sync --frozen --group dev
